@@ -6,7 +6,7 @@ A personal tool for logging ABC-style behavior entries, built by Marybell Venezi
 
 Live demo: https://marybellveneziarios.github.io/behavior-pattern-tracker/
 
-The live demo is a static web version of the same tool, with the same golden hour design, ABC form, and AI summary logic in JavaScript. Entries added in the demo stay in the visitor's own browser. The Python and Flask version lives in this repository root and runs locally as described below.
+The live demo is a static web version of the same tool, with the same cream and lavender design, calendar pattern chart, light and dark mode toggle, ABC form, and AI summary logic in JavaScript. Entries added in the demo stay in the visitor's own browser. The Python and Flask version lives in this repository root and runs locally as described below.
 
 ABC notes are the structured notes a behavior support worker takes:
 
@@ -15,6 +15,12 @@ ABC notes are the structured notes a behavior support worker takes:
 - **Consequence:** what happened right after
 
 Each entry also has a date and an optional free-text note. Past entries are listed most recent first, and entries can be deleted.
+
+## Pattern chart
+
+A calendar heatmap shows when moments were logged, one square per day, stronger color for busier days. Gold marks your own entries and lavender marks sample entries. Tapping a day shows its honest count. Below it, a What came right before view groups the antecedent notes into plain-language threads, like noise and crowds or change and transition, with counts computed from the actual entries and a one-line read that names a tie honestly instead of picking a winner.
+
+A light and dark mode toggle sits at the top. Light mode is warm cream melting into lavender with plum text and golden yellow accents. Dark mode is deep plum. The choice is remembered in the browser.
 
 ## AI summary
 
@@ -33,7 +39,8 @@ The app seeds six clearly labeled sample entries on first run so the design and 
 - Python with Flask
 - SQLite for storage
 - HTML, CSS, and JavaScript for the front end
-- Golden hour design: deep warm dark background, warm gold main actions, and a muted plum accent around the AI summary so it reads as a different voice from the logged entries
+- Cream and lavender design: warm cream and lavender light mode, deep plum dark mode, golden yellow main actions, and a lavender and plum accent around the AI summary so it reads as a different voice from the logged entries
+- Calendar heatmap pattern chart and What came right before threads, computed from the logged entries in Python and mirrored in JavaScript for the demo
 
 ## Run it locally
 
@@ -48,6 +55,6 @@ Then open http://127.0.0.1:5000 in your browser.
 
 - `app.py` holds the Entry, Tracker, and Summary classes and the Flask routes
 - `templates/index.html` is the page
-- `static/style.css` is the golden hour styling
-- `static/app.js` handles the delete confirmation
+- `static/style.css` is the cream, lavender, and deep plum styling for both modes
+- `static/app.js` handles the theme toggle, heatmap day taps, and the delete confirmation
 - `docs/` holds the static live demo served by GitHub Pages

@@ -3,7 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="only light">
+    <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("behavioral-pattern-tracker-theme");
+      if (savedTheme === "dark" || savedTheme === "light") {
+        document.documentElement.setAttribute("data-theme", savedTheme);
+      }
+    } catch (error) {}
+  </script>
   <meta name="description" content="Behavioral Pattern Tracker, a personal ABC behavior logging tool with a plain-language AI summary. Live demo with sample data by Marybell Venezia Rios.">
   <title>Behavioral Pattern Tracker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,12 +20,30 @@
 </head>
 <body>
   <main class="page">
+    <div class="top-row">
+      <div class="theme-toggle" role="group" aria-label="Color mode">
+        <button type="button" data-theme-choice="light" aria-pressed="true">Light</button>
+        <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
     <header class="hero">
       <p class="kicker">ABC Behavior Notes</p>
       <h1>Behavioral Pattern Tracker</h1>
       <p class="intro">Log what happened right before, what the behavior was, and what happened right after. Over time, patterns get easier to see.</p>
       <p class="intro demo-note">This is a live demo with sample data. Entries you add stay in your own browser. Please do not enter real client information.</p>
     </header>
+
+    <section class="chart-card" aria-label="Pattern chart">
+      <h2>Pattern chart</h2>
+      <p class="chart-note">Each square is one day. Stronger color means more moments logged that day. Tap a day to see its count.</p>
+      <div class="heatmap-head" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+      <div id="heatmap"></div>
+      <p class="day-detail" id="day-detail">Tap a day to see how many moments were logged.</p>
+      <p class="legend"><span><span class="swatch swatch-own"></span>Your entries</span><span><span class="swatch swatch-sample"></span>Sample entries</span><span><span class="swatch swatch-empty"></span>Nothing logged</span></p>
+      <h3>What came right before</h3>
+      <div id="before-threads"></div>
+      <p class="chart-read" id="chart-read"></p>
+    </section>
 
     <section class="card">
       <h2>New entry</h2>

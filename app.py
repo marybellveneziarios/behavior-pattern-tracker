@@ -2,7 +2,7 @@ import os
 import re
 import sqlite3
 from collections import Counter
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from flask import Flask, redirect, render_template, request, url_for
 
@@ -222,15 +222,109 @@ class Summary:
         }
 
 
-@app.route("/")
-def index():
+BEFORE_THREADS = [
+    ("Noise / crowds",
+     ["loud", "noise", "vacuum", "crowded", "crowd", "bright", "lights"]),
+    ("Change / transition",
+     ["transition", "change", "surprise", "switch", "tablet", "bed"]),
+    ("A request or task",
+     ["homework", "asked", "start", "request", "worksheet", "task"]),
+    ("Calm start / warning",
+     ["warning", "timer", "choice", "calm", "break", "headphones"]),
+]
+
+
+def before_thread(antecedent):
+    text = antecedent.lower()
+    for name, words in BEFORE_THREADS:
+        if any(word in text for word in words):
+            return name
+    return "Something else"
+
+
+def build_chart(entries):
+    counts = Counter(e.date for e in entries)
+    sample_counts = Counter(e.date for e in entries if e.is_sample)
+    if entries:
+        days = [datetime.strptime(e.date, "%Y-%m-%d").date()
+                for e in entries]
+        first = min(days) - timedelta(days=min(days).weekday())
+        last = max(days) + timedelta(days=6 - max(days).weekday())
+        if (last - first).days > 69:
+            first = last - timedelta(days=69)
+            first = first - timedelta(days=first.weekday())
+    else:
+        today = date.today()
+        first = today - timedelta(days=today.weekday())
+        last = first + timedelta(days=13)
+
+    weeks = []
+    day = first
+    while day <= last:
+        week = []
+        for _ in range(7):
+            key = day.isoformat()
+            count = counts.get(key, 0)
+            sample = sample_counts.get(key, 0)
+            if count == 0:
+                kind = "empty"
+            elif sample == count:
+                kind = "sample"
+            else:
+                kind = "own"
+            if count >= 3:
+                kind = kind + " strong"
+            week.append({
+                "date": key,
+                "day": day.day,
+                "count": count,
+                "kind": kind,
+                "label": day.strftime("%a, %b %d, %Y"),
+            })
+            day = day + timedelta(days=1)
+        weeks.append(week)
+
+    thread_counts = Counter(before_thread(e.antecedent) for e in entries)
+    names = [name for name, words in BEFORE_THREADS] + ["Something else"]
+    biggest = max([thread_counts.get(name, 0) for name in names] + [1])
+    threads = [{
+        "name": name,
+        "count": thread_counts.get(name, 0),
+        "width": round(thread_counts.get(name, 0) / biggest * 100),
+    } for name in names]
+
+    total = len(entries)
+    if total == 0:
+        read = "No moments logged yet. The chart will fill in as entries are added."
+    else:
+        top = max(thread_counts.values())
+        leaders = [name for name in names if thread_counts.get(name, 0) == top]
+        if len(leaders) > 1:
+            read = (str(total) + " moments logged. " + str(len(leaders)) +
+                    " before threads are tied at " + str(top) +
+                    " each, so no single thread stands out yet.")
+        else:
+            read = (str(total) + " moments logged. " + leaders[0] +
+                    " shows up most often before the behavior, " +
+                    str(top) + " times so far.")
+    return {"weeks": weeks, "threads": threads, "read": read, "total": total}
+
+
+def render_page(summary=None, error=None):
+    entries = tracker.all_entries()
     return render_template(
         "index.html",
-        entries=tracker.all_entries(),
+        entries=entries,
         today=date.today().isoformat(),
-        summary=None,
-        error=None,
+        summary=summary,
+        error=error,
+        chart=build_chart(entries),
     )
+
+
+@app.route("/")
+def index():
+    return render_page()
 
 
 @app.route("/add", methods=["POST"])
@@ -243,13 +337,9 @@ def add_entry():
         request.form.get("note", ""),
     )
     if not entry.is_valid():
-        return render_template(
-            "index.html",
-            entries=tracker.all_entries(),
-            today=date.today().isoformat(),
-            summary=None,
+        return render_page(
             error="Please fill in the date, antecedent, behavior, "
-                  "and consequence.",
+                  "and consequence."
         )
     tracker.add(entry)
     return redirect(url_for("index"))
@@ -264,13 +354,7 @@ def delete_entry(entry_id):
 @app.route("/summary", methods=["POST"])
 def ai_summary():
     summary = Summary(tracker.all_entries()).build()
-    return render_template(
-        "index.html",
-        entries=tracker.all_entries(),
-        today=date.today().isoformat(),
-        summary=summary,
-        error=None,
-    )
+    return render_page(summary=summary)
 
 
 if __name__ == "__main__":
