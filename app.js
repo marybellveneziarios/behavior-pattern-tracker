@@ -65,6 +65,38 @@ const STOP_WORDS = new Set([
   "seemed", "more", "than", "last", "five", "minutes", "minute"
 ]);
 
+const THEME_KEY = "behavioral-pattern-tracker-theme";
+
+function setTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  document.querySelectorAll("[data-theme-choice]").forEach(function (button) {
+    button.setAttribute(
+      "aria-pressed",
+      button.getAttribute("data-theme-choice") === theme ? "true" : "false"
+    );
+  });
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch (error) {
+    return;
+  }
+}
+
+function startThemeToggle() {
+  let theme = "light";
+  try {
+    theme = localStorage.getItem(THEME_KEY) || "light";
+  } catch (error) {
+    theme = "light";
+  }
+  setTheme(theme === "dark" ? "dark" : "light");
+  document.querySelectorAll("[data-theme-choice]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      setTheme(button.getAttribute("data-theme-choice"));
+    });
+  });
+}
+
 let entries = loadEntries();
 
 function loadEntries() {
@@ -106,6 +138,168 @@ function prettyDate(value) {
   });
 }
 
+const BEFORE_THREADS = [
+  ["Noise / crowds",
+   ["loud", "noise", "vacuum", "crowded", "crowd", "bright", "lights"]],
+  ["Change / transition",
+   ["transition", "change", "surprise", "switch", "tablet", "bed"]],
+  ["A request or task",
+   ["homework", "asked", "start", "request", "worksheet", "task"]],
+  ["Calm start / warning",
+   ["warning", "timer", "choice", "calm", "break", "headphones"]]
+];
+
+function beforeThread(antecedent) {
+  const text = antecedent.toLowerCase();
+  for (const pair of BEFORE_THREADS) {
+    if (pair[1].some(function (word) { return text.includes(word); })) {
+      return pair[0];
+    }
+  }
+  return "Something else";
+}
+
+function parseDay(value) {
+  const parts = value.split("-");
+  return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+}
+
+function dayKey(day) {
+  const month = String(day.getMonth() + 1).padStart(2, "0");
+  const date = String(day.getDate()).padStart(2, "0");
+  return day.getFullYear() + "-" + month + "-" + date;
+}
+
+function renderChart() {
+  const counts = {};
+  const sampleCounts = {};
+  entries.forEach(function (entry) {
+    counts[entry.date] = (counts[entry.date] || 0) + 1;
+    if (entry.isSample) {
+      sampleCounts[entry.date] = (sampleCounts[entry.date] || 0) + 1;
+    }
+  });
+
+  let first;
+  let last;
+  if (entries.length > 0) {
+    const days = entries.map(function (e) { return parseDay(e.date); });
+    const min = new Date(Math.min.apply(null, days));
+    const max = new Date(Math.max.apply(null, days));
+    first = new Date(min);
+    first.setDate(first.getDate() - ((first.getDay() + 6) % 7));
+    last = new Date(max);
+    last.setDate(last.getDate() + (6 - ((last.getDay() + 6) % 7)));
+    if ((last - first) / 86400000 > 69) {
+      first = new Date(last);
+      first.setDate(first.getDate() - 69);
+      first.setDate(first.getDate() - ((first.getDay() + 6) % 7));
+    }
+  } else {
+    first = new Date();
+    first.setDate(first.getDate() - ((first.getDay() + 6) % 7));
+    last = new Date(first);
+    last.setDate(last.getDate() + 13);
+  }
+
+  const heatmap = document.getElementById("heatmap");
+  heatmap.innerHTML = "";
+  const day = new Date(first);
+  while (day <= last) {
+    const week = document.createElement("div");
+    week.className = "heatmap-week";
+    for (let i = 0; i < 7; i++) {
+      const key = dayKey(day);
+      const count = counts[key] || 0;
+      const sample = sampleCounts[key] || 0;
+      const button = document.createElement("button");
+      button.type = "button";
+      let kind = "empty";
+      if (count > 0 && sample === count) {
+        kind = "sample";
+      } else if (count > 0) {
+        kind = "own";
+      }
+      if (count >= 3) {
+        kind = kind + " strong";
+      }
+      button.className = "heat-day " + kind;
+      button.textContent = day.getDate();
+      const label = day.toLocaleDateString("en-US", {
+        weekday: "short", month: "short", day: "numeric", year: "numeric"
+      });
+      button.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-label", label + ": " + count + " moments logged");
+      button.addEventListener("click", function () {
+        heatmap.querySelectorAll(".heat-day").forEach(function (other) {
+          other.setAttribute("aria-pressed", "false");
+        });
+        button.setAttribute("aria-pressed", "true");
+        document.getElementById("day-detail").textContent =
+          count === 0
+            ? label + ": nothing logged."
+            : label + ": " + count + (count === 1 ? " moment" : " moments") + " logged.";
+      });
+      week.appendChild(button);
+      day.setDate(day.getDate() + 1);
+    }
+    heatmap.appendChild(week);
+  }
+
+  const names = BEFORE_THREADS.map(function (pair) { return pair[0]; })
+    .concat(["Something else"]);
+  const threadCounts = {};
+  entries.forEach(function (entry) {
+    const name = beforeThread(entry.antecedent);
+    threadCounts[name] = (threadCounts[name] || 0) + 1;
+  });
+  const biggest = Math.max.apply(null,
+    names.map(function (name) { return threadCounts[name] || 0; }).concat([1]));
+  const threadsBox = document.getElementById("before-threads");
+  threadsBox.innerHTML = "";
+  names.forEach(function (name) {
+    const count = threadCounts[name] || 0;
+    const row = document.createElement("div");
+    row.className = "thread-row";
+    const label = document.createElement("span");
+    label.textContent = name;
+    const track = document.createElement("span");
+    track.className = "thread-track";
+    const fill = document.createElement("span");
+    fill.className = "thread-fill";
+    fill.style.display = "block";
+    fill.style.width = Math.round(count / biggest * 100) + "%";
+    track.appendChild(fill);
+    const number = document.createElement("span");
+    number.className = "thread-count";
+    number.textContent = count;
+    row.appendChild(label);
+    row.appendChild(track);
+    row.appendChild(number);
+    threadsBox.appendChild(row);
+  });
+
+  const total = entries.length;
+  let read;
+  if (total === 0) {
+    read = "No moments logged yet. The chart will fill in as entries are added.";
+  } else {
+    const top = Math.max.apply(null, Object.values(threadCounts));
+    const leaders = names.filter(function (name) {
+      return (threadCounts[name] || 0) === top;
+    });
+    if (leaders.length > 1) {
+      read = total + " moments logged. " + leaders.length +
+        " before threads are tied at " + top +
+        " each, so no single thread stands out yet.";
+    } else {
+      read = total + " moments logged. " + leaders[0] +
+        " shows up most often before the behavior, " + top + " times so far.";
+    }
+  }
+  document.getElementById("chart-read").textContent = read;
+}
+
 function renderEntries() {
   const list = document.getElementById("entries-list");
   list.innerHTML = "";
@@ -144,6 +338,7 @@ function renderEntries() {
         });
         saveEntries();
         renderEntries();
+        renderChart();
       }
     });
     top.appendChild(deleteButton);
@@ -298,6 +493,7 @@ document.getElementById("entry-form").addEventListener("submit", function (event
   entries.push(entry);
   saveEntries();
   renderEntries();
+  renderChart();
   event.target.reset();
   document.getElementById("date").value = new Date().toISOString().slice(0, 10);
 });
@@ -305,3 +501,5 @@ document.getElementById("entry-form").addEventListener("submit", function (event
 document.getElementById("summary-button").addEventListener("click", renderSummary);
 
 renderEntries();
+renderChart();
+startThemeToggle();
