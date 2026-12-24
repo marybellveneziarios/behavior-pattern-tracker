@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="only light">
+  <title>Behavior Pattern Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <p class="kicker">ABC Behavior Notes</p>
+      <h1>Behavior Pattern Tracker</h1>
+      <p class="intro">Log what happened right before, what the behavior was, and what happened right after. Over time, patterns get easier to see.</p>
+    </header>
+
+    <section class="card">
+      <h2>New entry</h2>
+      {% if error %}<p class="error">{{ error }}</p>{% endif %}
+      <form method="post" action="{{ url_for('add_entry') }}">
+        <label for="date">Date</label>
+        <input type="date" id="date" name="date" value="{{ today }}" required>
+
+        <label for="antecedent">Antecedent <span>what happened right before</span></label>
+        <textarea id="antecedent" name="antecedent" rows="2" required></textarea>
+
+        <label for="behavior">Behavior <span>what happened</span></label>
+        <textarea id="behavior" name="behavior" rows="2" required></textarea>
+
+        <label for="consequence">Consequence <span>what happened right after</span></label>
+        <textarea id="consequence" name="consequence" rows="2" required></textarea>
+
+        <label for="note">Note <span>optional</span></label>
+        <textarea id="note" name="note" rows="2"></textarea>
+
+        <button type="submit" class="gold-button">Add entry</button>
+      </form>
+    </section>
+
+    <section class="summary-card">
+      <h2>AI summary</h2>
+      <p class="summary-note">Plain-language pattern observations from everything logged so far. This never gives a diagnosis or a treatment recommendation.</p>
+      <form method="post" action="{{ url_for('ai_summary') }}">
+        <button type="submit" class="plum-button">Get AI summary</button>
+      </form>
+      {% if summary %}
+      <div class="summary-result">
+        <p class="summary-count">Based on {{ summary.count }} entries</p>
+        <h3>Patterns noticed</h3>
+        {% for pattern in summary.patterns %}<p>{{ pattern }}</p>{% endfor %}
+        <h3>Discussion points</h3>
+        <ul>
+          {% for point in summary.discussion %}<li>{{ point }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="entries">
+      <h2>Past entries</h2>
+      <p class="entries-note">Most recent first. Entries marked Sample are demo data for portfolio use, not a real client.</p>
+      {% for entry in entries %}
+      <article class="entry">
+        <div class="entry-top">
+          <time>{{ entry.pretty_date() }}</time>
+          {% if entry.is_sample %}<span class="sample-badge">Sample</span>{% endif %}
+          <form method="post" action="{{ url_for('delete_entry', entry_id=entry.id) }}" class="delete-form">
+            <button type="submit" class="delete-button" aria-label="Delete entry">Delete</button>
+          </form>
+        </div>
+        <p><strong>Antecedent:</strong> {{ entry.antecedent }}</p>
+        <p><strong>Behavior:</strong> {{ entry.behavior }}</p>
+        <p><strong>Consequence:</strong> {{ entry.consequence }}</p>
+        {% if entry.note %}<p class="entry-note">{{ entry.note }}</p>{% endif %}
+      </article>
+      {% else %}
+      <p class="empty">No entries yet. Add your first one above.</p>
+      {% endfor %}
+    </section>
+
+    <footer>
+      <p>Built by Marybell Venezia Rios with Python, Flask, HTML, CSS, and JavaScript.</p>
+    </footer>
+  </main>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
