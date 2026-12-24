@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="only light">
+  <meta name="description" content="Behavioral Pattern Tracker, a personal ABC behavior logging tool with a plain-language AI summary. Live demo with sample data by Marybell Venezia Rios.">
+  <title>Behavioral Pattern Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <p class="kicker">ABC Behavior Notes</p>
+      <h1>Behavioral Pattern Tracker</h1>
+      <p class="intro">Log what happened right before, what the behavior was, and what happened right after. Over time, patterns get easier to see.</p>
+      <p class="intro demo-note">This is a live demo with sample data. Entries you add stay in your own browser. Please do not enter real client information.</p>
+    </header>
+
+    <section class="card">
+      <h2>New entry</h2>
+      <p class="error" id="form-error" hidden>Please fill in the date, antecedent, behavior, and consequence.</p>
+      <form id="entry-form">
+        <label for="date">Date</label>
+        <input type="date" id="date" name="date" required>
+
+        <label for="antecedent">Antecedent <span>what happened right before</span></label>
+        <textarea id="antecedent" name="antecedent" rows="2" required></textarea>
+
+        <label for="behavior">Behavior <span>what happened</span></label>
+        <textarea id="behavior" name="behavior" rows="2" required></textarea>
+
+        <label for="consequence">Consequence <span>what happened right after</span></label>
+        <textarea id="consequence" name="consequence" rows="2" required></textarea>
+
+        <label for="note">Note <span>optional</span></label>
+        <textarea id="note" name="note" rows="2"></textarea>
+
+        <button type="submit" class="gold-button">Add entry</button>
+      </form>
+    </section>
+
+    <section class="summary-card">
+      <h2>AI summary</h2>
+      <p class="summary-note">Plain-language pattern observations from everything logged so far. This never gives a diagnosis or a treatment recommendation.</p>
+      <button type="button" class="plum-button" id="summary-button">Get AI summary</button>
+      <div class="summary-result" id="summary-result" hidden>
+        <p class="summary-count" id="summary-count"></p>
+        <h3>Patterns noticed</h3>
+        <div id="summary-patterns"></div>
+        <h3>Discussion points</h3>
+        <ul id="summary-discussion"></ul>
+      </div>
+    </section>
+
+    <section class="entries">
+      <h2>Past entries</h2>
+      <p class="entries-note">Most recent first. Entries marked Sample are demo data for portfolio use, not a real client.</p>
+      <div id="entries-list"></div>
+    </section>
+
+    <footer>
+      <p>Built by Marybell Venezia Rios. Python and Flask version with the same design is in the GitHub repository.</p>
+      <p><a href="https://github.com/marybellveneziarios/behavior-pattern-tracker">View the code on GitHub</a></p>
+    </footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
